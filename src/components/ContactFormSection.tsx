@@ -13,8 +13,8 @@ export const ContactFormSection: React.FC = () => {
     company: '',
     email: '',
     phone: '',
-    serviceType: 'Cold Room Solutions',
-    projectScope: 'Site Inspection / New Facility Specification',
+    serviceType: 'HVAC & Air Conditioning Solutions',
+    projectScope: 'AC Servicing / Technical Inspection / New Facility',
     priority: 'standard' as EnquiryPriority,
     message: '',
   });
@@ -131,9 +131,9 @@ export const ContactFormSection: React.FC = () => {
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
+    (async () => {
       try {
-        const res = addEnquiry({
+        const res = await addEnquiry({
           clientName: formData.clientName.trim(),
           company: formData.company.trim(),
           email: formData.email.trim(),
@@ -150,7 +150,7 @@ export const ContactFormSection: React.FC = () => {
         setIsSubmitting(false);
         setGeneralError('An unexpected error occurred while transmitting your inquiry. Please try again.');
       }
-    }, 250);
+    })();
   };
 
   const handleReset = () => {
@@ -162,8 +162,8 @@ export const ContactFormSection: React.FC = () => {
       company: currentUser ? currentUser.organization : '',
       email: currentUser ? currentUser.email : '',
       phone: currentUser?.phone || '',
-      serviceType: 'Cold Room Solutions',
-      projectScope: 'Site Inspection / New Facility Specification',
+      serviceType: 'HVAC & Air Conditioning Solutions',
+      projectScope: 'AC Servicing / Technical Inspection / New Facility',
       priority: 'standard',
       message: '',
     });
@@ -172,10 +172,37 @@ export const ContactFormSection: React.FC = () => {
   // Styled Dropdown Options matching site architecture
   const serviceOptions: DropdownOption[] = [
     {
+      value: 'HVAC & Air Conditioning Solutions',
+      label: 'HVAC & Air Conditioning Solutions',
+      description: 'Split, Package & Cassette AC installation, AMC contracts & chiller servicing',
+      badge: '#1 Core Service',
+    },
+    {
+      value: 'Building Management Systems (BMS) & Automation',
+      label: 'Building Management Systems (BMS) & Automation',
+      description: 'Turnkey DDC controllers, BACnet/Modbus telemetry, and central HVAC automation',
+      badge: 'Standout Feature',
+    },
+    {
       value: 'Cold Room Solutions',
       label: 'Cold Room Solutions & Construction',
       description: 'Modular PIR/PUR insulated panels & blast chillers (-40°C to +15°C)',
-      badge: 'Flagship',
+      badge: 'Industrial',
+    },
+    {
+      value: 'GI & PI Ducting & Partition Works',
+      label: 'GI & PI Ducting & Partition Works',
+      description: 'Galvanized iron & pre-insulated ducting fabrication with acoustic partition walls',
+    },
+    {
+      value: 'Cladding & Thermal Insulation',
+      label: 'Cladding & Thermal Insulation',
+      description: 'Aluminum cladding, vapor-barrier pipe lagging & thermal envelope protection',
+    },
+    {
+      value: 'Household & Commercial Appliances',
+      label: 'Household & Commercial Appliances',
+      description: 'Refrigerators, commercial washing machines, ovens & deep freezers repair',
     },
     {
       value: 'Electrical Maintenance',
@@ -194,13 +221,13 @@ export const ContactFormSection: React.FC = () => {
     },
     {
       value: 'Sustainable Solutions',
-      label: 'Sustainable Solutions & IoT Telemetry',
-      description: 'Low-GWP refrigerants & real-time automated thermal logging',
+      label: 'Sustainable Solutions & Energy Optimization',
+      description: 'Low-GWP refrigerants & thermal efficiency retrofits',
     },
     {
       value: 'Emergency Breakdown / Triage',
       label: 'Emergency Breakdown / Triage (24/7)',
-      description: 'Immediate rapid dispatch for critical cold chain failures',
+      description: 'Immediate rapid dispatch for critical HVAC & cold chain failures',
       badge: '24/7 Dispatch',
     },
   ];
@@ -226,8 +253,17 @@ export const ContactFormSection: React.FC = () => {
   ];
 
   return (
-    <section id="contact" className="bg-[#141518] text-[#f7f6f2] py-20 sm:py-28 border-b border-[#2a2c31]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="contact" className="relative bg-[#141518] text-[#f7f6f2] py-20 sm:py-28 border-b border-[#2a2c31] overflow-hidden">
+      {/* Subtle Architectural Drafting Grid */}
+      <div 
+        className="absolute inset-0 opacity-[0.03] pointer-events-none"
+        style={{
+          backgroundImage: 'radial-gradient(circle at 1px 1px, #f7f6f2 1px, transparent 0)',
+          backgroundSize: '28px 28px'
+        }}
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 pb-6 border-b border-[#2a2c31]">
@@ -250,13 +286,23 @@ export const ContactFormSection: React.FC = () => {
           {/* Left Column: Direct Contact Details */}
           <div className="lg:col-span-5 space-y-6">
             
-            <div className="border border-[#2a2c31] bg-[#1a1c20] p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-[#2a2c31] pb-3 text-xs">
+            <div className="relative overflow-hidden border border-[#2a2c31] bg-[#1a1c20] p-8 space-y-6">
+              {/* Engineering Facility Background Watermark */}
+              <div className="absolute inset-0 z-0 opacity-15 mix-blend-luminosity pointer-events-none">
+                <img
+                  src="/assets/images/hero_hvac_plant_1794226257769.jpg"
+                  alt="Modern Integrated Trading Technical Operations Facility"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1a1c20] via-[#1a1c20]/80 to-[#1a1c20]/90"></div>
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between border-b border-[#2a2c31] pb-3 text-xs">
                 <span className="text-[#a3a199] font-medium">Headquarters</span>
                 <span className="text-[#c2593f] font-semibold">Muscat, Oman</span>
               </div>
 
-              <div className="space-y-4">
+              <div className="relative z-10 space-y-4">
                 <div>
                   <div className="text-[11px] uppercase text-[#78766f] font-semibold">Principal Contact</div>
                   <div className="font-serif-display text-xl font-bold text-[#f7f6f2] mt-0.5">
@@ -278,12 +324,26 @@ export const ContactFormSection: React.FC = () => {
 
                 <div className="pt-2 border-t border-[#2a2c31]">
                   <div className="text-[11px] uppercase text-[#78766f] font-semibold">Electronic Mail</div>
-                  <a
-                    href={`mailto:${COMPANY_CONTACT.email}`}
-                    className="text-xs font-medium text-[#f7f6f2] hover:text-[#c2593f] transition block mt-0.5 break-all"
-                  >
-                    {COMPANY_CONTACT.email}
-                  </a>
+                  <div className="space-y-1.5 mt-1">
+                    <div>
+                      <div className="text-[10px] text-[#a3a199] uppercase tracking-wider font-semibold">General Inquiries & RFQs:</div>
+                      <a
+                        href={`mailto:${COMPANY_CONTACT.email}`}
+                        className="text-xs font-medium text-[#f7f6f2] hover:text-[#c2593f] transition block break-all"
+                      >
+                        {COMPANY_CONTACT.email}
+                      </a>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-[#a3a199] uppercase tracking-wider font-semibold">Technical Direct (Mohammed Ashraf):</div>
+                      <a
+                        href={`mailto:${COMPANY_CONTACT.ashrafEmail || 'ashraf@mi-trading-llc.com'}`}
+                        className="text-xs font-medium text-[#f7f6f2] hover:text-[#c2593f] transition block break-all"
+                      >
+                        {COMPANY_CONTACT.ashrafEmail || 'ashraf@mi-trading-llc.com'}
+                      </a>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="pt-2 border-t border-[#2a2c31]">
@@ -301,11 +361,10 @@ export const ContactFormSection: React.FC = () => {
                 </div>
               </div>
 
-              {/* Regulatory Registrations */}
-              <div className="pt-4 border-t border-[#2a2c31] text-xs text-[#78766f] space-y-1">
+              {/* Regulatory Registrations (VAT removed as requested) */}
+              <div className="relative z-10 pt-4 border-t border-[#2a2c31] text-xs text-[#78766f] space-y-1">
                 <div>CR Number: <span className="text-[#a3a199]">{COMPANY_CONTACT.crNumber}</span></div>
-                <div>VAT Number: <span className="text-[#a3a199]">{COMPANY_CONTACT.taxRegistrationNumber}</span></div>
-                <div>Chamber: <span className="text-[#a3a199]">{COMPANY_CONTACT.chamberOfCommerce}</span></div>
+                <div>Chamber of Commerce: <span className="text-[#a3a199]">{COMPANY_CONTACT.chamberOfCommerce}</span></div>
               </div>
             </div>
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Deep charcoal base -->
+  <rect width="64" height="64" rx="6" fill="#141518" />
+  
+  <!-- Architectural Terracotta Accent -->
+  <rect x="50" y="6" width="8" height="8" fill="#c2593f" />
+  
+  <!-- Monogram MIT -->
+  <text 
+    x="32" 
+    y="41" 
+    font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" 
+    font-size="21" 
+    font-weight="900" 
+    letter-spacing="1.5"
+    fill="#f7f6f2" 
+    text-anchor="middle"
+  >
+    MIT
+  </text>
+</svg>

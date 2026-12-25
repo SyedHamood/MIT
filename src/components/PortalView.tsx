@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   Check, 
@@ -19,7 +19,9 @@ import {
   ExternalLink,
   ShieldCheck,
   Clock,
-  Filter
+  Filter,
+  KeyRound,
+  RotateCw
 } from 'lucide-react';
 
 interface PortalViewProps {
@@ -33,10 +35,17 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
     users, 
     enquiries, 
     lastSyncTime,
+    isCloudConnected,
+    cloudDatabaseId,
     refreshDataFromStorage,
     openPortalInNewTab,
     login, 
     register, 
+    pendingVerification,
+    requestVerificationCode,
+    verifyAndRegister,
+    resendVerificationCode,
+    cancelVerification,
     logout, 
     toggleEnquiryDone, 
     deleteEnquiry, 
@@ -59,10 +68,20 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
   const [authPassword, setAuthPassword] = useState('');
   const [regName, setRegName] = useState('');
   const [regOrg, setRegOrg] = useState('');
-  const [regPhone, setRegPhone] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [portalVerificationCode, setPortalVerificationCode] = useState('');
+  const [portalResendCooldown, setPortalResendCooldown] = useState(0);
 
   const [isAddingUser, setIsAddingUser] = useState(false);
+
+  // Timer countdown for resending verification code in portal
+  useEffect(() => {
+    if (portalResendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setPortalResendCooldown(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [portalResendCooldown]);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -84,11 +103,71 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
     }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handlePortalInitiateRegister = (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
     if (!regName.trim() || !authEmail.trim() || !authPassword.trim()) {
       setAuthError('Please fill in your Name, Email, and Password.');
+      return;
+    }
+    if (authPassword.length < 6) {
+      setAuthError('Password must be at least 6 characters.');
+      return;
+    }
+
+    const res = requestVerificationCode({
+      name: regName.trim(),
+      email: authEmail.trim(),
+      password: authPassword,
+      organization: regOrg.trim() || 'Client',
+    });
+
+    if (!res.success) {
+      setAuthError(res.error || 'Failed to initiate verification.');
+    } else {
+      setPortalVerificationCode('');
+      setPortalResendCooldown(45);
+    }
+  };
+
+  const handlePortalVerifySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+
+    if (!portalVerificationCode.trim() || portalVerificationCode.trim().length !== 6) {
+      setAuthError('Please enter the 6-digit confirmation code.');
+      return;
+    }
+
+    const res = verifyAndRegister(portalVerificationCode.trim());
+    if (!res.success) {
+      setAuthError(res.error || 'Invalid verification code.');
+    } else {
+      setRegName('');
+      setAuthEmail('');
+      setAuthPassword('');
+      setRegOrg('');
+      setPortalVerificationCode('');
+    }
+  };
+
+  const handlePortalResendCode = () => {
+    if (portalResendCooldown > 0) return;
+    setAuthError(null);
+    const res = resendVerificationCode();
+    if (res.success) {
+      setPortalResendCooldown(45);
+    } else {
+      setAuthError(res.error || 'Failed to resend code.');
+    }
+  };
+
+  // Direct admin user creation within management portal
+  const handleAdminCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (!regName.trim() || !authEmail.trim() || !authPassword.trim()) {
+      setAuthError('Please fill in Name, Email, and Password.');
       return;
     }
     const res = register({
@@ -96,16 +175,15 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
       email: authEmail.trim(),
       password: authPassword,
       organization: regOrg.trim() || 'Client',
-      phone: regPhone.trim(),
+      emailVerified: true
     });
     if (!res.success) {
-      setAuthError(res.error || 'Failed to create account.');
+      setAuthError(res.error || 'Failed to create user account.');
     } else {
       setRegName('');
       setAuthEmail('');
       setAuthPassword('');
       setRegOrg('');
-      setRegPhone('');
       setIsAddingUser(false);
     }
   };
@@ -189,7 +267,7 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
 
             <div className="font-semibold text-xs sm:text-sm text-[#f7f6f2] flex items-center gap-2">
               <span className="w-2 h-2 bg-[#c2593f]"></span>
-              <span>Modern Integrated Trading • Management Portal</span>
+              <span>Modern Integrated Trading L.L.C. • Management Portal</span>
               {currentUser && (
                 <span className="text-[11px] font-semibold uppercase px-2 py-0.5 bg-[#2a2c31] text-[#c2593f]">
                   Role: {currentUser.role}
@@ -199,6 +277,12 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Google Cloud Firestore Live Status */}
+            <div className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 bg-[#1e2025] border border-[#2e3138] text-[11px] text-[#a3a199]" title={`Cloud Firestore: ${cloudDatabaseId}`}>
+              <span className={`w-2 h-2 rounded-full ${isCloudConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
+              <span className="font-medium text-[#c4c2ba]">Cloud Connected</span>
+            </div>
+
             {/* Live Sync Control */}
             <button
               onClick={handleRefresh}
@@ -344,8 +428,86 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
                   Sign In →
                 </button>
               </form>
+            ) : pendingVerification ? (
+              <form onSubmit={handlePortalVerifySubmit} autoComplete="off" className="space-y-4 text-xs">
+                {/* Email Dispatch Notice - Secure without displaying the code on screen */}
+                <div className="p-4 bg-[#141518] text-[#f7f6f2] border border-[#2a2c31] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] uppercase font-semibold text-[#c2593f] flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5" />
+                      Confirmation Email Dispatched
+                    </span>
+                    <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      Code Sent
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#c4c2ba] leading-relaxed">
+                    A 6-digit verification code has been dispatched to <strong className="text-white">{pendingVerification.email}</strong>. Please check your inbox (and spam/junk folder) and enter the code below.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#141518] mb-1">
+                    Enter 6-Digit Code <span className="text-[#c2593f]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    autoFocus
+                    placeholder="000000"
+                    value={portalVerificationCode}
+                    onChange={e => {
+                      const val = e.target.value.replace(/[^0-9]/g, '');
+                      if (val.length <= 6) setPortalVerificationCode(val);
+                    }}
+                    className="w-full px-3 py-2.5 border border-[#dedcd3] bg-white text-[#141518] focus:outline-none focus:border-[#141518] rounded-none font-mono text-center text-lg tracking-widest font-bold"
+                  />
+                  <p className="mt-1 text-[11px] text-[#78766f]">
+                    Code expires in 10 minutes.
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 bg-[#c2593f] hover:bg-[#a8472f] text-white text-xs font-semibold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Verify & Access Portal</span>
+                </button>
+
+                <div className="pt-2 flex items-center justify-between text-xs text-[#57595d] border-t border-[#dedcd3]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cancelVerification();
+                      setAuthError(null);
+                      setPortalVerificationCode('');
+                    }}
+                    className="hover:text-[#141518] inline-flex items-center gap-1 transition cursor-pointer font-medium"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Edit Details</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handlePortalResendCode}
+                    disabled={portalResendCooldown > 0}
+                    className={`inline-flex items-center gap-1 transition font-medium ${
+                      portalResendCooldown > 0 
+                        ? 'text-[#a3a199] cursor-not-allowed' 
+                        : 'text-[#c2593f] hover:text-[#141518] cursor-pointer'
+                    }`}
+                  >
+                    <RotateCw className={`w-3.5 h-3.5 ${portalResendCooldown > 0 ? '' : 'text-[#c2593f]'}`} />
+                    <span>{portalResendCooldown > 0 ? `Resend in ${portalResendCooldown}s` : 'Resend Code'}</span>
+                  </button>
+                </div>
+              </form>
             ) : (
-              <form onSubmit={handleRegisterSubmit} autoComplete="off" className="space-y-3.5 text-xs">
+              <form onSubmit={handlePortalInitiateRegister} autoComplete="off" className="space-y-3.5 text-xs">
                 <div>
                   <label className="block text-xs font-semibold text-[#141518] mb-1">
                     Full Name <span className="text-[#c2593f]">*</span>
@@ -405,7 +567,7 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
                   type="submit"
                   className="w-full py-2.5 px-4 bg-[#c2593f] hover:bg-[#a8472f] text-white text-xs font-semibold uppercase tracking-wider transition cursor-pointer mt-2"
                 >
-                  Create Account →
+                  Continue to Email Verification →
                 </button>
               </form>
             )}
@@ -765,7 +927,7 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
                 </div>
 
                 {isAddingUser && (
-                  <form onSubmit={handleRegisterSubmit} autoComplete="off" className="bg-white p-4 border border-[#dedcd3] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <form onSubmit={handleAdminCreateUser} autoComplete="off" className="bg-white p-4 border border-[#dedcd3] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                     <input
                       type="text"
                       required
@@ -799,14 +961,6 @@ export const PortalView: React.FC<PortalViewProps> = ({ isModal = false, onClose
                       placeholder="Organization"
                       value={regOrg}
                       onChange={e => setRegOrg(e.target.value)}
-                      className="px-3 py-2 border border-[#dedcd3]"
-                    />
-                    <input
-                      type="text"
-                      autoComplete="off"
-                      placeholder="Phone"
-                      value={regPhone}
-                      onChange={e => setRegPhone(e.target.value)}
                       className="px-3 py-2 border border-[#dedcd3]"
                     />
                     <button

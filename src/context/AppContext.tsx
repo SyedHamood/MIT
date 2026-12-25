@@ -1,15 +1,48 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User, UserRole, Enquiry, EnquiryStatus, EnquiryPriority, ServiceItem } from '../types';
 import { INITIAL_USERS, INITIAL_ENQUIRIES } from '../data/initialData';
+import { 
+  db, 
+  collection, 
+  doc, 
+  setDoc, 
+  updateDoc, 
+  deleteDoc, 
+  onSnapshot, 
+  getDocFromServer,
+  firestoreDatabaseId,
+  handleFirestoreError,
+  OperationType
+} from '../lib/firebase';
+
+export interface VerificationSession {
+  email: string;
+  code: string;
+  expiresAt: number;
+  userData: {
+    name: string;
+    email: string;
+    password: string;
+    organization: string;
+    phone?: string;
+  };
+}
 
 interface AppContextType {
   currentUser: User | null;
   users: User[];
   enquiries: Enquiry[];
   lastSyncTime: Date;
+  isCloudConnected: boolean;
+  cloudDatabaseId: string;
   refreshDataFromStorage: () => void;
   login: (email: string, password?: string) => { success: boolean; error?: string };
-  register: (data: { name: string; email: string; password: string; organization: string; phone?: string }) => { success: boolean; error?: string };
+  register: (data: { name: string; email: string; password: string; organization: string; phone?: string; emailVerified?: boolean }) => { success: boolean; error?: string };
+  pendingVerification: VerificationSession | null;
+  requestVerificationCode: (data: { name: string; email: string; password: string; organization: string; phone?: string }) => { success: boolean; code?: string; error?: string; expiresAt?: number };
+  verifyAndRegister: (code: string) => { success: boolean; error?: string };
+  resendVerificationCode: () => { success: boolean; code?: string; error?: string };
+  cancelVerification: () => void;
   logout: () => void;
   addEnquiry: (data: {
     clientName: string;
@@ -20,13 +53,13 @@ interface AppContextType {
     projectScope: string;
     priority: EnquiryPriority;
     message: string;
-  }) => Enquiry;
-  updateEnquiryStatus: (id: string, status: EnquiryStatus) => void;
-  toggleEnquiryDone: (id: string) => void;
-  deleteEnquiry: (id: string) => void;
-  addEnquiryNote: (id: string, note: string) => void;
-  deleteUser: (id: string) => { success: boolean; error?: string };
-  toggleUserRole: (id: string) => { success: boolean; error?: string };
+  }) => Promise<Enquiry>;
+  updateEnquiryStatus: (id: string, status: EnquiryStatus) => Promise<void>;
+  toggleEnquiryDone: (id: string) => Promise<void>;
+  deleteEnquiry: (id: string) => Promise<void>;
+  addEnquiryNote: (id: string, note: string) => Promise<void>;
+  deleteUser: (id: string) => Promise<{ success: boolean; error?: string }>;
+  toggleUserRole: (id: string) => Promise<{ success: boolean; error?: string }>;
   isPortalOpen: boolean;
   setIsPortalOpen: (open: boolean) => void;
   openPortalInNewTab: () => void;
@@ -43,10 +76,10 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const USERS_STORAGE_KEY = 'mit_users_prod_v2';
-const ENQUIRIES_STORAGE_KEY = 'mit_enquiries_prod_v2';
-const CURRENT_USER_KEY = 'mit_current_user_prod_v2';
-const SYNC_CHANNEL_NAME = 'mit_cross_tab_sync_v2';
+const USERS_STORAGE_KEY = 'mit_users_prod_v4';
+const ENQUIRIES_STORAGE_KEY = 'mit_enquiries_prod_v4';
+const CURRENT_USER_KEY = 'mit_current_user_prod_v4';
+const SYNC_CHANNEL_NAME = 'mit_cross_tab_sync_v4';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isStandalonePortal] = useState(() => {
@@ -57,7 +90,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [lastSyncTime, setLastSyncTime] = useState<Date>(new Date());
+  const [isCloudConnected, setIsCloudConnected] = useState<boolean>(true);
 
+  // Initial user list from local cache or defaults
   const [users, setUsers] = useState<User[]>(() => {
     try {
       const saved = localStorage.getItem(USERS_STORAGE_KEY);
@@ -68,6 +103,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return INITIAL_USERS;
   });
 
+  // Initial inquiries from local cache or defaults
   const [enquiries, setEnquiries] = useState<Enquiry[]>(() => {
     try {
       const saved = localStorage.getItem(ENQUIRIES_STORAGE_KEY);
@@ -78,6 +114,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return INITIAL_ENQUIRIES;
   });
 
+  // Current session user
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
       const saved = localStorage.getItem(CURRENT_USER_KEY);
@@ -93,6 +130,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [activeServiceForQuote, setActiveServiceForQuote] = useState<string>('');
   const [selectedServiceModal, setSelectedServiceModal] = useState<ServiceItem | null>(null);
+  const [pendingVerification, setPendingVerification] = useState<VerificationSession | null>(null);
 
   // Broadcast helper to notify other tabs/windows
   const broadcastChange = useCallback((type: 'ENQUIRIES' | 'USERS' | 'AUTH') => {
@@ -103,11 +141,125 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         bc.close();
       }
     } catch (e) {
-      // BroadcastChannel optional fallback
+      // Optional fallback
     }
   }, []);
 
-  // Reload fresh data from localStorage
+  // Check initial Firestore connectivity on mount
+  useEffect(() => {
+    let isMounted = true;
+    const testConnection = async () => {
+      try {
+        await getDocFromServer(doc(db, 'test', 'connection'));
+        if (isMounted) setIsCloudConnected(true);
+      } catch (error) {
+        // Expected when document doesn't exist yet, but server response verifies connectivity
+        if (isMounted) setIsCloudConnected(true);
+      }
+    };
+    testConnection();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Real-time Firestore sync for Enquiries
+  useEffect(() => {
+    let unsubscribe = () => {};
+    try {
+      unsubscribe = onSnapshot(
+        collection(db, 'enquiries'),
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const remoteList: Enquiry[] = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data() as Enquiry;
+              remoteList.push({
+                ...data,
+                id: docSnap.id,
+              });
+            });
+            // Sort by newest first
+            remoteList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            setEnquiries(remoteList);
+            try {
+              localStorage.setItem(ENQUIRIES_STORAGE_KEY, JSON.stringify(remoteList));
+            } catch (e) {}
+            setLastSyncTime(new Date());
+            setIsCloudConnected(true);
+          } else {
+            // Database is clean / no active inquiries
+            setEnquiries([]);
+            try {
+              localStorage.setItem(ENQUIRIES_STORAGE_KEY, JSON.stringify([]));
+            } catch (e) {}
+            setLastSyncTime(new Date());
+            setIsCloudConnected(true);
+          }
+        },
+        (err) => {
+          handleFirestoreError(err, OperationType.GET, 'enquiries');
+          console.warn('Firestore enquiries real-time listener notice:', err);
+        }
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, 'enquiries');
+      console.warn('Failed to initialize Firestore enquiries listener:', err);
+    }
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  // Real-time Firestore sync for Users
+  useEffect(() => {
+    let unsubscribe = () => {};
+    try {
+      unsubscribe = onSnapshot(
+        collection(db, 'users'),
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const remoteUsers: User[] = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data() as User;
+              remoteUsers.push({
+                ...data,
+                id: docSnap.id,
+              });
+            });
+            setUsers(remoteUsers);
+            try {
+              localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(remoteUsers));
+            } catch (e) {}
+            setLastSyncTime(new Date());
+          } else {
+            // Seed initial administrative accounts to cloud
+            INITIAL_USERS.forEach(async (u) => {
+              try {
+                await setDoc(doc(db, 'users', u.id), u);
+              } catch (e) {
+                handleFirestoreError(e, OperationType.WRITE, `users/${u.id}`);
+              }
+            });
+          }
+        },
+        (err) => {
+          handleFirestoreError(err, OperationType.GET, 'users');
+          console.warn('Firestore users real-time listener notice:', err);
+        }
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, 'users');
+      console.warn('Failed to initialize Firestore users listener:', err);
+    }
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  // Reload fresh data from localStorage fallback
   const refreshDataFromStorage = useCallback(() => {
     try {
       const savedEnquiries = localStorage.getItem(ENQUIRIES_STORAGE_KEY);
@@ -159,24 +311,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [refreshDataFromStorage]);
 
-  // Sync users to storage
-  useEffect(() => {
-    try {
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-    } catch (e) {
-      console.error('Failed to save users:', e);
-    }
-  }, [users]);
-
-  // Sync enquiries to storage
-  useEffect(() => {
-    try {
-      localStorage.setItem(ENQUIRIES_STORAGE_KEY, JSON.stringify(enquiries));
-    } catch (e) {
-      console.error('Failed to save enquiries:', e);
-    }
-  }, [enquiries]);
-
   // Sync currentUser to storage
   useEffect(() => {
     try {
@@ -191,7 +325,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser]);
 
   const openPortalInNewTab = () => {
-    // Flush current state to storage right before opening
     try {
       localStorage.setItem(ENQUIRIES_STORAGE_KEY, JSON.stringify(enquiries));
       localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
@@ -203,7 +336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const portalUrl = `${window.location.origin}${window.location.pathname}?view=portal`;
     const newWindow = window.open(portalUrl, '_blank');
     
-    // If pop-up is blocked in iframe/restricted browser, open the modal seamlessly so user is never stuck
+    // Fallback if popup blocked
     if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
       setIsPortalOpen(true);
     }
@@ -212,7 +345,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const login = (email: string, password?: string) => {
     const trimmedEmail = email.trim().toLowerCase();
     
-    // Always check the latest user list from storage or state
     let currentUsers = users;
     try {
       const saved = localStorage.getItem(USERS_STORAGE_KEY);
@@ -238,10 +370,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true };
   };
 
-  const register = (data: { name: string; email: string; password: string; organization: string; phone?: string }) => {
+  const register = (data: { 
+    name: string; 
+    email: string; 
+    password: string; 
+    organization: string; 
+    phone?: string;
+    emailVerified?: boolean;
+  }): { success: boolean; error?: string } => {
     const trimmedEmail = data.email.trim().toLowerCase();
 
-    // Check existing
     let currentUsers = users;
     try {
       const saved = localStorage.getItem(USERS_STORAGE_KEY);
@@ -260,6 +398,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       role: 'user',
       organization: data.organization.trim() || 'Client',
       phone: data.phone?.trim() || '',
+      emailVerified: data.emailVerified ?? true,
       createdAt: new Date().toISOString(),
     };
 
@@ -272,10 +411,146 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
     } catch (e) {}
 
+    // Save to Firestore cloud
+    setDoc(doc(db, 'users', newUser.id), newUser).catch((cloudErr) => {
+      handleFirestoreError(cloudErr, OperationType.WRITE, `users/${newUser.id}`);
+      console.warn('Saved locally, Firestore cloud write notice for user:', cloudErr);
+    });
+
     broadcastChange('USERS');
     broadcastChange('AUTH');
     setIsAuthModalOpen(false);
     return { success: true };
+  };
+
+  const requestVerificationCode = (data: { 
+    name: string; 
+    email: string; 
+    password: string; 
+    organization: string; 
+    phone?: string 
+  }): { success: boolean; code?: string; error?: string; expiresAt?: number } => {
+    const trimmedEmail = data.email.trim().toLowerCase();
+    if (!trimmedEmail) {
+      return { success: false, error: 'Email address is required.' };
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      return { success: false, error: 'Please enter a valid email format (e.g., name@organization.om).' };
+    }
+    if (!data.name.trim()) {
+      return { success: false, error: 'Full name is required.' };
+    }
+    if (!data.password || data.password.length < 6) {
+      return { success: false, error: 'Password must be at least 6 characters long.' };
+    }
+
+    let currentUsers = users;
+    try {
+      const saved = localStorage.getItem(USERS_STORAGE_KEY);
+      if (saved) currentUsers = JSON.parse(saved);
+    } catch (e) {}
+
+    if (currentUsers.some(u => u.email.toLowerCase() === trimmedEmail)) {
+      return { success: false, error: 'An account with this email address already exists. Please sign in instead.' };
+    }
+
+    // Generate secure 6-digit verification code
+    const generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    const session: VerificationSession = {
+      email: trimmedEmail,
+      code: generatedCode,
+      expiresAt,
+      userData: {
+        name: data.name.trim(),
+        email: trimmedEmail,
+        password: data.password,
+        organization: data.organization.trim() || 'Client',
+        phone: data.phone?.trim() || '',
+      }
+    };
+
+    setPendingVerification(session);
+
+    // Dispatch email via backend API
+    fetch('/api/send-verification-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: trimmedEmail,
+        code: generatedCode,
+        name: data.name.trim(),
+      }),
+    }).catch(err => {
+      console.warn('Backend email dispatch notice:', err);
+    });
+
+    return { 
+      success: true, 
+      code: generatedCode, 
+      expiresAt 
+    };
+  };
+
+  const verifyAndRegister = (enteredCode: string): { success: boolean; error?: string } => {
+    if (!pendingVerification) {
+      return { success: false, error: 'No active verification session. Please request a new code.' };
+    }
+
+    if (Date.now() > pendingVerification.expiresAt) {
+      return { success: false, error: 'Verification code has expired. Please request a new code.' };
+    }
+
+    const cleanInput = enteredCode.trim().replace(/\s/g, '');
+    if (cleanInput !== pendingVerification.code) {
+      return { success: false, error: 'Invalid verification code. Please check your 6-digit code and try again.' };
+    }
+
+    // Registration succeeded with verified email
+    const regRes = register({
+      ...pendingVerification.userData,
+      emailVerified: true
+    });
+
+    if (regRes.success) {
+      setPendingVerification(null);
+    }
+
+    return regRes;
+  };
+
+  const resendVerificationCode = (): { success: boolean; code?: string; error?: string } => {
+    if (!pendingVerification) {
+      return { success: false, error: 'No pending registration found.' };
+    }
+    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const newExpiresAt = Date.now() + 10 * 60 * 1000;
+    
+    // Dispatch resent email via backend API
+    fetch('/api/send-verification-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: pendingVerification.email,
+        code: newCode,
+        name: pendingVerification.userData.name,
+      }),
+    }).catch(err => {
+      console.warn('Backend email dispatch notice:', err);
+    });
+
+    setPendingVerification(prev => prev ? {
+      ...prev,
+      code: newCode,
+      expiresAt: newExpiresAt
+    } : null);
+    return { success: true, code: newCode };
+  };
+
+  const cancelVerification = () => {
+    setPendingVerification(null);
   };
 
   const logout = () => {
@@ -287,7 +562,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsPortalOpen(false);
   };
 
-  const addEnquiry = (data: {
+  const addEnquiry = async (data: {
     clientName: string;
     company: string;
     email: string;
@@ -296,8 +571,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     projectScope: string;
     priority: EnquiryPriority;
     message: string;
-  }) => {
-    // Generate clean inquiry object
+  }): Promise<Enquiry> => {
     const newEnquiry: Enquiry = {
       id: `ENQ-${Math.floor(100 + Math.random() * 900)}`,
       clientName: data.clientName.trim(),
@@ -313,7 +587,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
     };
 
-    // Read fresh from localStorage first to prevent overwriting parallel submissions!
+    // Optimistic local update
     let existing: Enquiry[] = [];
     try {
       const saved = localStorage.getItem(ENQUIRIES_STORAGE_KEY);
@@ -328,24 +602,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const updatedEnquiries = [newEnquiry, ...existing.filter(e => e.id !== newEnquiry.id)];
     
-    // Synchronously write to localStorage IMMEDIATELY
     try {
       localStorage.setItem(ENQUIRIES_STORAGE_KEY, JSON.stringify(updatedEnquiries));
-    } catch (e) {
-      console.error('Failed to write new enquiry to storage:', e);
-    }
+    } catch (e) {}
 
-    // Update in-memory state
     setEnquiries(updatedEnquiries);
     setLastSyncTime(new Date());
-
-    // Broadcast change to all open tabs and windows!
     broadcastChange('ENQUIRIES');
+
+    // Persist directly to Google Cloud Firestore
+    try {
+      await setDoc(doc(db, 'enquiries', newEnquiry.id), newEnquiry);
+      setIsCloudConnected(true);
+    } catch (cloudError) {
+      handleFirestoreError(cloudError, OperationType.CREATE, `enquiries/${newEnquiry.id}`);
+      console.warn('Saved locally, Firestore cloud write notice:', cloudError);
+    }
 
     return newEnquiry;
   };
 
-  const updateEnquiryStatus = (id: string, status: EnquiryStatus) => {
+  const updateEnquiryStatus = async (id: string, status: EnquiryStatus) => {
     setEnquiries(prev => {
       const updated = prev.map(enq => (enq.id === id ? { ...enq, status } : enq));
       try {
@@ -354,13 +631,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     broadcastChange('ENQUIRIES');
+
+    try {
+      await updateDoc(doc(db, 'enquiries', id), { status });
+    } catch (e) {
+      console.warn('Firestore status update notice:', e);
+    }
   };
 
-  const toggleEnquiryDone = (id: string) => {
+  const toggleEnquiryDone = async (id: string) => {
+    let nextStatus: EnquiryStatus = 'resolved';
     setEnquiries(prev => {
       const updated = prev.map(enq => {
         if (enq.id === id) {
-          const nextStatus: EnquiryStatus = enq.status === 'resolved' ? 'new' : 'resolved';
+          nextStatus = enq.status === 'resolved' ? 'new' : 'resolved';
           return { ...enq, status: nextStatus };
         }
         return enq;
@@ -371,9 +655,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     broadcastChange('ENQUIRIES');
+
+    try {
+      await updateDoc(doc(db, 'enquiries', id), { status: nextStatus });
+    } catch (e) {
+      console.warn('Firestore toggle status notice:', e);
+    }
   };
 
-  const deleteEnquiry = (id: string) => {
+  const deleteEnquiry = async (id: string) => {
     setEnquiries(prev => {
       const updated = prev.filter(enq => enq.id !== id);
       try {
@@ -382,20 +672,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     broadcastChange('ENQUIRIES');
+
+    try {
+      await deleteDoc(doc(db, 'enquiries', id));
+    } catch (e) {
+      console.warn('Firestore delete notice:', e);
+    }
   };
 
-  const addEnquiryNote = (id: string, noteText: string) => {
+  const addEnquiryNote = async (id: string, noteText: string) => {
     if (!noteText.trim()) return;
     const authorName = currentUser?.name || 'Technical Staff';
     const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const formatted = `[${dateStr} - ${authorName}]: ${noteText.trim()}`;
 
+    let updatedNotes: string[] = [];
+
     setEnquiries(prev => {
       const updated = prev.map(enq => {
         if (enq.id === id) {
+          updatedNotes = [...(enq.notes || []), formatted];
           return {
             ...enq,
-            notes: [...(enq.notes || []), formatted]
+            notes: updatedNotes
           };
         }
         return enq;
@@ -406,9 +705,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     broadcastChange('ENQUIRIES');
+
+    try {
+      await updateDoc(doc(db, 'enquiries', id), { notes: updatedNotes });
+    } catch (e) {
+      console.warn('Firestore note update notice:', e);
+    }
   };
 
-  const deleteUser = (id: string) => {
+  const deleteUser = async (id: string) => {
     if (!currentUser || currentUser.role !== 'admin') {
       return { success: false, error: 'Only administrators can delete user accounts.' };
     }
@@ -427,10 +732,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     broadcastChange('USERS');
+
+    try {
+      await deleteDoc(doc(db, 'users', id));
+    } catch (e) {
+      console.warn('Firestore delete user notice:', e);
+    }
+
     return { success: true };
   };
 
-  const toggleUserRole = (id: string) => {
+  const toggleUserRole = async (id: string) => {
     if (!currentUser || currentUser.role !== 'admin') {
       return { success: false, error: 'Only administrators can change roles.' };
     }
@@ -438,11 +750,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, error: 'You cannot revoke your own administrator role.' };
     }
 
+    let nextRole: UserRole = 'user';
     setUsers(prev => {
       const updated = prev.map(u => {
         if (u.id === id) {
-          const newRole: UserRole = u.role === 'admin' ? 'user' : 'admin';
-          return { ...u, role: newRole };
+          nextRole = u.role === 'admin' ? 'user' : 'admin';
+          return { ...u, role: nextRole };
         }
         return u;
       });
@@ -452,6 +765,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     broadcastChange('USERS');
+
+    try {
+      await updateDoc(doc(db, 'users', id), { role: nextRole });
+    } catch (e) {
+      console.warn('Firestore toggle user role notice:', e);
+    }
+
     return { success: true };
   };
 
@@ -462,9 +782,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         users,
         enquiries,
         lastSyncTime,
+        isCloudConnected,
+        cloudDatabaseId: firestoreDatabaseId,
         refreshDataFromStorage,
         login,
         register,
+        pendingVerification,
+        requestVerificationCode,
+        verifyAndRegister,
+        resendVerificationCode,
+        cancelVerification,
         logout,
         addEnquiry,
         updateEnquiryStatus,

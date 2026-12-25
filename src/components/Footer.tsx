@@ -49,7 +49,9 @@ export const Footer: React.FC = () => {
             >
               {COMPANY_CONTACT.email}
             </a>
-            <div className="text-xs text-[#78766f]">Engineering & Technical Quotations</div>
+            <div className="text-xs text-[#78766f]">
+              Direct: <a href="mailto:ashraf@mi-trading-llc.com" className="hover:text-[#f7f6f2] transition text-[#a3a199]">ashraf@mi-trading-llc.com</a>
+            </div>
           </div>
 
           <div className="space-y-1">
@@ -73,11 +75,11 @@ export const Footer: React.FC = () => {
                 MIT
               </span>
               <span className="font-serif-display font-bold text-sm tracking-tight">
-                Modern Integrated Trading
+                Modern Integrated Trading L.L.C.
               </span>
             </div>
             <p className="text-[#78766f] leading-relaxed text-xs">
-              Specialized technical services provider based in Muscat, Sultanate of Oman. Focusing on turnkey cold room construction, commercial refrigeration, electrical maintenance, and plumbing solutions.
+              Specialized technical services provider based in Muscat, Sultanate of Oman. Focusing on turnkey HVAC & air conditioning solutions, industrial cold rooms, Building Management Systems (BMS), commercial refrigeration, ducting, electrical maintenance, and plumbing.
             </p>
           </div>
 
@@ -89,7 +91,32 @@ export const Footer: React.FC = () => {
             <ul className="space-y-1.5 text-[#a3a199]">
               <li>
                 <a href="#services" onClick={(e) => handleNavClick(e, '#services')} className="hover:text-[#f7f6f2] transition">
+                  HVAC & Air Conditioning Solutions
+                </a>
+              </li>
+              <li>
+                <a href="#services" onClick={(e) => handleNavClick(e, '#services')} className="hover:text-[#f7f6f2] transition">
                   Cold Room Solutions & Construction
+                </a>
+              </li>
+              <li>
+                <a href="#bms-automation" onClick={(e) => handleNavClick(e, '#bms-automation')} className="hover:text-[#f7f6f2] transition text-[#c2593f] font-semibold">
+                  Building Management Systems (BMS)
+                </a>
+              </li>
+              <li>
+                <a href="#services" onClick={(e) => handleNavClick(e, '#services')} className="hover:text-[#f7f6f2] transition">
+                  GI & PI Ducting & Partition Works
+                </a>
+              </li>
+              <li>
+                <a href="#services" onClick={(e) => handleNavClick(e, '#services')} className="hover:text-[#f7f6f2] transition">
+                  Cladding & Thermal Insulation
+                </a>
+              </li>
+              <li>
+                <a href="#services" onClick={(e) => handleNavClick(e, '#services')} className="hover:text-[#f7f6f2] transition">
+                  Household & Commercial Appliances
                 </a>
               </li>
               <li>
@@ -103,13 +130,8 @@ export const Footer: React.FC = () => {
                 </a>
               </li>
               <li>
-                <a href="#services" onClick={(e) => handleNavClick(e, '#services')} className="hover:text-[#f7f6f2] transition">
-                  Kitchen Equipments & Culinary Cold
-                </a>
-              </li>
-              <li>
                 <a href="#sustainability" onClick={(e) => handleNavClick(e, '#sustainability')} className="hover:text-[#f7f6f2] transition">
-                  Sustainable Solutions & Telemetry
+                  Sustainable Solutions & Energy
                 </a>
               </li>
             </ul>
@@ -121,13 +143,16 @@ export const Footer: React.FC = () => {
               Institutional Partners
             </div>
             <ul className="space-y-1.5 text-[#78766f]">
-              <li>Royal Oman Police</li>
+              <li>Ministry of Health (MOH)</li>
+              <li>Royal Court Affairs (RCA)</li>
+              <li>Royal Oman Police (ROP)</li>
               <li>Oman Royal Air Force (RAFO)</li>
               <li>Army Units Across Oman</li>
+              <li>Bishara Establishment LLC</li>
+              <li>WHSmith (Muscat Airport)</li>
+              <li>Ladurée (France)</li>
               <li>Zawawi Group</li>
               <li>Mohsin Haider Darwish (MHD)</li>
-              <li>Shah Nagardas</li>
-              <li>Omnivest Group</li>
             </ul>
           </div>
 
@@ -138,8 +163,7 @@ export const Footer: React.FC = () => {
             </div>
             <div className="space-y-1 text-[#78766f]">
               <div>CR Number: <span className="text-[#a3a199]">{COMPANY_CONTACT.crNumber}</span></div>
-              <div>VAT Number: <span className="text-[#a3a199]">{COMPANY_CONTACT.taxRegistrationNumber}</span></div>
-              <div>Chamber: <span className="text-[#a3a199]">{COMPANY_CONTACT.chamberOfCommerce}</span></div>
+              <div>Chamber of Commerce: <span className="text-[#a3a199]">{COMPANY_CONTACT.chamberOfCommerce}</span></div>
             </div>
 
             {/* ONLY DISPLAYED IF ADMIN IS LOGGED IN */}
@@ -159,7 +183,7 @@ export const Footer: React.FC = () => {
         {/* Bottom bar */}
         <div className="pt-8 border-t border-[#2a2c31] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#78766f]">
           <div>
-            © {new Date().getFullYear()} Modern Integrated Trading. Technical Services Provider • Muscat, Sultanate of Oman.
+            © {new Date().getFullYear()} Modern Integrated Trading L.L.C. Technical Services Provider • Muscat, Sultanate of Oman.
           </div>
 
           <button

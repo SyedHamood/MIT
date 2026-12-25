@@ -16,8 +16,8 @@ export const Hero: React.FC = () => {
       {/* Background Architectural Facility Image with Bottom Fade */}
       <div className="absolute inset-0 z-0 opacity-25 mix-blend-luminosity">
         <img
-          src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=2000&q=85"
-          alt="Thermal Storage Engineering Facility"
+          src="/assets/images/hero_hvac_plant_1794226257769.jpg"
+          alt="Modern Commercial Rooftop Chiller Plant and HVAC Engineering Installation"
           className="w-full h-full object-cover object-center"
         />
         {/* Architectural Gradient Fade to Bottom */}
@@ -47,7 +47,7 @@ export const Hero: React.FC = () => {
           <div className="flex items-center gap-4 text-xs font-medium">
             <span>Muscat, Sultanate of Oman</span>
             <span className="text-[#57595d]">•</span>
-            <span>Industrial Cold Chain, Electrical & Plumbing</span>
+            <span>HVAC Solutions, Cold Chain, BMS Automation & MEP Engineering</span>
           </div>
         </div>
 
@@ -68,70 +68,82 @@ export const Hero: React.FC = () => {
               </h1>
             </div>
 
-            {/* Sub-headline from Proposal Page 1 & 4 */}
+            {/* Sub-headline from Proposal Page 1 & 4 with prominent BMS integration */}
             <p className="text-base sm:text-lg text-[#ccc9bf] font-normal leading-relaxed max-w-2xl">
-              Comprehensive cold room services, construction, repair, and maintenance as well as electrical and plumbing solutions for prestigious clients across the Sultanate of Oman.
+              Turnkey HVAC and air conditioning solutions, industrial cold room construction, Building Management Systems (BMS) automation, ducting, and mechanical-electrical engineering for prestigious clients across the Sultanate of Oman.
             </p>
 
             {/* Asymmetrical Credential Specs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#2a2c31]">
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-[#c2593f] uppercase tracking-wider">
+              <div className="p-3 bg-[#17181c] border border-[#2a2c31] space-y-1">
+                <div className="text-[10px] font-bold text-[#c2593f] uppercase tracking-wider">
                   Public Sector Credentials
                 </div>
-                <div className="text-sm font-medium text-[#f7f6f2]">
-                  Royal Oman Police, RAFO & Defense Units
+                <div className="text-sm font-bold text-[#f7f6f2]">
+                  MOH, RCA, ROP & RAFO
                 </div>
+                <div className="text-[11px] text-[#a3a199]">Ministry & Royal Household approved</div>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-[#c2593f] uppercase tracking-wider">
+              <div className="p-3 bg-[#17181c] border border-[#2a2c31] space-y-1">
+                <div className="text-[10px] font-bold text-[#c2593f] uppercase tracking-wider">
                   Field Leadership
                 </div>
-                <div className="text-sm font-medium text-[#f7f6f2]">
-                  Mohammed Ashraf (20+ yrs) & Muhammed Azhar (15+ yrs)
+                <div className="text-sm font-bold text-[#f7f6f2]">
+                  20+ Years Oman Experience
                 </div>
+                <div className="text-[11px] text-[#a3a199]">Mohammed Ashraf & Muhammed Azhar</div>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-[#c2593f] uppercase tracking-wider">
-                  Energy Efficiency
+              <div className="p-3 bg-[#17181c] border border-[#2a2c31] space-y-1">
+                <div className="text-[10px] font-bold text-[#c2593f] uppercase tracking-wider">
+                  Energy Efficiency & BMS
                 </div>
-                <div className="text-sm font-medium text-[#f7f6f2]">
-                  15% Documented Savings (Zawawi Group)
+                <div className="text-sm font-bold text-[#f7f6f2]">
+                  15% Documented Savings
                 </div>
+                <div className="text-[11px] text-[#a3a199]">Automated telemetry (Zawawi Group)</div>
               </div>
 
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-[#c2593f] uppercase tracking-wider">
+              <div className="p-3 bg-[#17181c] border border-[#2a2c31] space-y-1">
+                <div className="text-[10px] font-bold text-[#c2593f] uppercase tracking-wider">
                   Client Satisfaction
                 </div>
-                <div className="text-sm font-medium text-[#f7f6f2]">
-                  98% Documented Positive Feedback Rate
+                <div className="text-sm font-bold text-[#f7f6f2]">
+                  98% Approval Rating
                 </div>
+                <div className="text-[11px] text-[#a3a199]">Long-term public & private retention</div>
               </div>
             </div>
 
             {/* Clean Action Buttons */}
-            <div className="pt-4 flex flex-wrap items-center gap-4">
+            <div className="pt-4 flex flex-wrap items-center gap-3 sm:gap-4">
               <button
-                onClick={() => handleScrollTo('contact')}
-                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#c2593f] hover:bg-[#a8472f] text-white text-xs font-semibold uppercase tracking-wider transition cursor-pointer"
+                onClick={() => handleScrollTo('bms-automation')}
+                className="inline-flex items-center gap-2 px-5 py-3.5 bg-[#c2593f] hover:bg-[#a8472f] text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer shadow-md"
               >
-                <span>Request Site Inspection</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>BMS Automation Feature ↓</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
 
               <button
                 onClick={() => handleScrollTo('services')}
-                className="inline-flex items-center gap-2 px-6 py-3.5 border border-[#40434b] hover:border-[#f7f6f2] text-[#ccc9bf] hover:text-[#f7f6f2] text-xs font-semibold uppercase tracking-wider transition cursor-pointer bg-[#1c1d22]"
+                className="inline-flex items-center gap-2 px-5 py-3.5 border border-[#40434b] hover:border-[#f7f6f2] text-[#ccc9bf] hover:text-[#f7f6f2] text-xs font-semibold uppercase tracking-wider transition cursor-pointer bg-[#1c1d22]"
               >
-                <span>Explore Capabilities</span>
+                <span>5 Core Divisions</span>
+              </button>
+
+              <button
+                onClick={() => handleScrollTo('contact')}
+                className="inline-flex items-center gap-2 px-5 py-3.5 border border-[#40434b] hover:border-[#f7f6f2] text-[#ccc9bf] hover:text-[#f7f6f2] text-xs font-semibold uppercase tracking-wider transition cursor-pointer bg-[#1c1d22]"
+              >
+                <span>Request Inspection</span>
               </button>
 
               <a
                 href={`tel:${COMPANY_CONTACT.phone.replace(/[^0-9+]/g, '')}`}
-                className="inline-flex items-center gap-1.5 px-4 py-3.5 text-xs text-[#a3a199] hover:text-white transition font-medium"
+                className="inline-flex items-center gap-1.5 px-3 py-3.5 text-xs text-[#a3a199] hover:text-white transition font-medium"
               >
                 <Phone className="w-3.5 h-3.5 text-[#c2593f]" />
                 <span>{COMPANY_CONTACT.phone}</span>
@@ -140,7 +152,7 @@ export const Hero: React.FC = () => {
 
           </div>
 
-          {/* Right Column: Architectural Engineering Spec Box */}
+          {/* Right Column: Architectural Engineering Spec Box with Standout BMS Highlight */}
           <div className="lg:col-span-4 space-y-4">
             
             <div className="bg-[#1c1e22] border border-[#2a2c31] p-6 space-y-5">
@@ -149,31 +161,55 @@ export const Hero: React.FC = () => {
                 <span className="text-[#c2593f] font-semibold">Oman Climate</span>
               </div>
 
+              {/* Standout BMS Automation Integration Highlight inside Spec Box */}
+              <div className="p-3 bg-[#141518] border-l-2 border-[#c2593f] border-y border-r border-[#2a2c31] space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-[#c2593f] font-bold uppercase tracking-wider">
+                    Central Automation Backbone
+                  </span>
+                  <span className="text-[9px] text-[#a3a199] font-mono">BACnet • Modbus</span>
+                </div>
+                <div className="text-[#f7f6f2] font-bold text-sm">
+                  Building Management Systems (BMS)
+                </div>
+                <div className="text-[11px] text-[#ccc9bf] leading-snug">
+                  Direct Digital Control (DDC) panels interconnecting chillers, AHUs, and automated energy telemetry.
+                </div>
+              </div>
+
               <div className="space-y-4 text-xs">
                 <div>
-                  <div className="text-[11px] text-[#78766f] font-semibold uppercase tracking-wider">Operating Range</div>
-                  <div className="text-[#f7f6f2] font-medium text-sm mt-0.5">-40°C Blast Freezing to +15°C Chilled Storage</div>
+                  <div className="text-[10px] text-[#78766f] font-bold uppercase tracking-wider">Thermal Capability</div>
+                  <div className="text-[#f7f6f2] font-bold text-sm mt-0.5">
+                    <span className="text-[#c2593f]">-40°C to +15°C</span> Blast Freezing & Chillers
+                  </div>
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-[#78766f] font-semibold uppercase tracking-wider">Thermal Insulation</div>
-                  <div className="text-[#f7f6f2] font-medium text-sm mt-0.5">High-density Polyurethane (PIR/PUR) Modular Paneling</div>
+                  <div className="text-[10px] text-[#78766f] font-bold uppercase tracking-wider">HVAC & Ducting</div>
+                  <div className="text-[#f7f6f2] font-bold text-sm mt-0.5">
+                    Split, Package & Cassette AC with GI/PI Ductwork
+                  </div>
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-[#78766f] font-semibold uppercase tracking-wider">Electrical Optimization</div>
-                  <div className="text-[#f7f6f2] font-medium text-sm mt-0.5">Automated Power Factor & Climate Telemetry</div>
+                  <div className="text-[10px] text-[#78766f] font-bold uppercase tracking-wider">Thermal Insulation</div>
+                  <div className="text-[#f7f6f2] font-medium text-sm mt-0.5">
+                    <strong className="text-white">PIR/PUR Panels</strong> & Aluminum Cladding Jacketing
+                  </div>
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-[#78766f] font-semibold uppercase tracking-wider">Operational Center</div>
-                  <div className="text-[#f7f6f2] font-medium text-sm mt-0.5">Ghobra, Near Makkah Hypermarket, Muscat</div>
+                  <div className="text-[10px] text-[#78766f] font-bold uppercase tracking-wider">Central Operations Center</div>
+                  <div className="text-[#f7f6f2] font-medium text-sm mt-0.5">
+                    Ghobra, Near Makkah Hypermarket, Muscat
+                  </div>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-[#2a2c31] text-xs text-[#78766f] flex items-center justify-between font-medium">
-                <span>Facility Status: Active</span>
-                <span className="text-[#c2593f] font-semibold">24/7 Rapid Dispatch</span>
+                <span>Facility Status: <strong className="text-emerald-400 font-semibold">Active</strong></span>
+                <span className="text-[#c2593f] font-bold">24/7 Rapid Dispatch</span>
               </div>
             </div>
 

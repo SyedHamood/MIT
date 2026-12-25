@@ -8,6 +8,7 @@ export interface User {
   role: UserRole;
   organization: string;
   phone?: string;
+  emailVerified?: boolean;
   createdAt: string;
 }
 
@@ -38,6 +39,15 @@ export interface ServiceItem {
   highlights: string[];
   specifications: string[];
   image: string;
+  badge?: string;
+  keyTakeaway?: string;
+  isSmallerService?: boolean;
+}
+
+export interface WhyChooseUsPoint {
+  title: string;
+  takeaway: string;
+  desc: string;
   badge?: string;
 }
 

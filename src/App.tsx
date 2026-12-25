@@ -3,8 +3,8 @@ import { AppProvider, useApp } from './context/AppContext';
 import { AdminQuickBar } from './components/AdminQuickBar';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { ClientTicker } from './components/ClientTicker';
 import { ServicesSection } from './components/ServicesSection';
+import { BMSSection } from './components/BMSSection';
 import { WhyChooseUs } from './components/WhyChooseUs';
 import { CaseStudiesSection } from './components/CaseStudiesSection';
 import { SustainabilitySection } from './components/SustainabilitySection';
@@ -25,7 +25,7 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f6f2] text-[#141518] flex flex-col font-sans-body selection:bg-[#c2593f] selection:text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#f7f6f2] text-[#141518] flex flex-col font-sans-body selection:bg-[#c2593f] selection:text-white">
       {/* Top bar ONLY displayed if an ADMIN is logged in */}
       <AdminQuickBar />
 
@@ -35,8 +35,8 @@ function AppContent() {
       {/* Main Corporate Sections with High Contrast & Editorial Rhythm */}
       <main className="flex-1">
         <Hero />
-        <ClientTicker />
         <ServicesSection />
+        <BMSSection />
         <WhyChooseUs />
         <CaseStudiesSection />
         <SustainabilitySection />

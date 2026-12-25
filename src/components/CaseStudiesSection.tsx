@@ -13,8 +13,17 @@ export const CaseStudiesSection: React.FC = () => {
   };
 
   return (
-    <section id="case-studies" className="bg-[#f7f6f2] py-20 sm:py-28 border-b border-[#dedcd3]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="case-studies" className="relative bg-[#f7f6f2] py-20 sm:py-28 border-b border-[#dedcd3] overflow-hidden">
+      {/* Subtle Architectural Drafting Grid */}
+      <div 
+        className="absolute inset-0 opacity-[0.035] pointer-events-none"
+        style={{
+          backgroundImage: `linear-gradient(#141518 1px, transparent 1px), linear-gradient(90deg, #141518 1px, transparent 1px)`,
+          backgroundSize: '40px 40px'
+        }}
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 pb-6 border-b border-[#dedcd3]">
@@ -78,13 +87,29 @@ export const CaseStudiesSection: React.FC = () => {
                   <div className="text-xs uppercase tracking-wider text-[#78766f] font-bold">
                     Contractual Deliverables & Execution Standards
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#141518]">
-                    {study.keyAchievements.map((ach, i) => (
-                      <div key={i} className="flex items-start gap-2">
-                        <span className="text-[#c2593f] font-bold text-xs">—</span>
-                        <span>{ach}</span>
-                      </div>
-                    ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#141518]">
+                    {study.keyAchievements.map((ach, i) => {
+                      const colonIdx = ach.indexOf(':');
+                      if (colonIdx !== -1) {
+                        const lead = ach.substring(0, colonIdx);
+                        const rest = ach.substring(colonIdx + 1);
+                        return (
+                          <div key={i} className="flex items-start gap-2 bg-[#f7f6f2] p-2.5 border border-[#dedcd3]">
+                            <span className="text-[#c2593f] font-bold text-xs">→</span>
+                            <div>
+                              <strong className="text-[#141518] font-bold block sm:inline mr-1">{lead}:</strong>
+                              <span className="text-[#4a4d53]">{rest}</span>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div key={i} className="flex items-start gap-2 bg-[#f7f6f2] p-2.5 border border-[#dedcd3]">
+                          <span className="text-[#c2593f] font-bold text-xs">—</span>
+                          <span>{ach}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
